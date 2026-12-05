@@ -1,0 +1,4 @@
+Variable,Type,Settings,AppCVAccuracy,ValSubjectAccuracy
+mEnsemble,Bagged Trees,"30 bagged trees, max splits 5989",NaN,87.4449339207048
+mSVM,Quadratic SVM,"quadratic kernel, box constraint 1",NaN,81.6446402349486
+mKNN,Fine KNN,"1 neighbor, Euclidean distance, equal weight, standardized predictors",NaN,78.6343612334802
