@@ -1,0 +1,8 @@
+Activity,Train,Validation,Test,Total
+walking,1005,221,496,1722
+walking upstairs,887,186,471,1544
+walking downstairs,804,182,420,1406
+sitting,1042,244,491,1777
+standing,1124,250,532,1906
+laying,1128,279,537,1944
+TOTAL,5990,1362,2947,10299
