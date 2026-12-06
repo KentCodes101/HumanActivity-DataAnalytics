@@ -2,7 +2,6 @@
 %[text] Human Activity Recognition from Smartphone Sensors
 %[text] Owner: Role 3 (Data Analyst). Reviewer: Role 5 (Deep Learning Modeler).
 %[text] Requires results/split.mat and results/phase2\_data.mat from the Phase 2 live script. Run from CPE311\_Project/scripts/ (or from the project root). Only the 17 training subjects are plotted; validation and test windows are used only to build the H0 feature tables.
-clear; clc; close all;
 rng(311); % persistent rule: repeatable randomness
 
 %%

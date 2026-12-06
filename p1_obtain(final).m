@@ -2,7 +2,6 @@
 %[text] Human Activity Recognition from Smartphone Sensors
 %[text] Owner: Role 2 (Data Engineer). Reviewer: Role 4 (Classical ML Modeler).
 %[text] Run from CPE311\_Project/scripts/ (or from the project root).
-clear; clc;
 rng(311);                                   % persistent rule: repeatable randomness
 
 %%
@@ -105,15 +104,15 @@ for k = 1:numel(sets) %[output:group:6f7c58d8]
     r = [pearson(mean(totalX - bodyX, 2), X(:,41))    % tGravityAcc-mean()-X
          pearson(std(bodyX, 0, 2),        X(:,4))     % tBodyAcc-std()-X
          pearson(std(gyroX, 0, 2),        X(:,124))]; % tBodyGyro-std()-X
-    fprintf("%s alignment r: %.5f %.5f %.5f\n", s, r); %[output:7b808ad7] %[output:207c1a8f]
+    fprintf("%s alignment r: %.5f %.5f %.5f\n", s, r); %[output:7b808ad7] %[output:25d2cb89]
     assert(r(1) > 0.999 && all(r(2:3) > 0.99), "%s: possible row misalignment.", s);
 
     % Label check
     assert(isequal(unique(y), (1:6)'), "%s: labels must cover IDs 1..6.", s);
     activity = categorical(y, activityIDs, activityNames);
-    fprintf("\n%s: mean body-acceleration spread per activity\n", s); %[output:3c39f791] %[output:99edf71c]
-    disp(groupsummary(table(activity, std(bodyX, 0, 2), ... %[output:48b57769] %[output:373a5add]
-         VariableNames=["activity" "bodyAccStd"]), "activity", "mean")); %[output:48b57769] %[output:373a5add]
+    fprintf("\n%s: mean body-acceleration spread per activity\n", s); %[output:3c39f791] %[output:294e1d34]
+    disp(groupsummary(table(activity, std(bodyX, 0, 2), ... %[output:48b57769] %[output:760551a5]
+         VariableNames=["activity" "bodyAccStd"]), "activity", "mean")); %[output:48b57769] %[output:760551a5]
 
     data.(s) = struct("X", X, "y", y, "activity", activity, ...
                       "subject", subj, "raw", raw);
@@ -130,10 +129,10 @@ assert(isequal(union(trainSubjects, testSubjects), (1:30)'), "Expected subjects 
 save(fullfile(root, "data", "phase1_data.mat"), "data", "featureNames", ...
      "activityIDs", "activityNames", "channels", "sourceURL", "downloadDate", "-v7.3");
 
-fprintf("Train: %d windows, %d subjects\n", size(data.train.X,1), numel(trainSubjects)); %[output:01b85821]
-fprintf("Test:  %d windows, %d subjects\n", size(data.test.X,1), numel(testSubjects)); %[output:4d2696e9]
-fprintf("Source: %s (downloaded: %s)\n", sourceURL, downloadDate); %[output:58d901e7]
-disp("Phase 1 checks passed."); %[output:6990cb33]
+fprintf("Train: %d windows, %d subjects\n", size(data.train.X,1), numel(trainSubjects)); %[output:70d69d4c]
+fprintf("Test:  %d windows, %d subjects\n", size(data.test.X,1), numel(testSubjects)); %[output:99885614]
+fprintf("Source: %s (downloaded: %s)\n", sourceURL, downloadDate); %[output:8644720c]
+disp("Phase 1 checks passed."); %[output:985edef8]
 
 %%
 %[text] ## Local functions (must stay at the end of the script)
@@ -162,24 +161,24 @@ end
 %[output:48b57769]
 %   data: {"dataType":"text","outputData":{"text":"         <strong>activity<\/strong>         <strong>GroupCount<\/strong>    <strong>mean_bodyAccStd<\/strong>\n    <strong>__________________<\/strong>    <strong>__________<\/strong>    <strong>_______________<\/strong>\n\n    walking                  1226            0.22474   \n    walking upstairs         1073            0.25449   \n    walking downstairs        986            0.37176   \n    sitting                  1286          0.0067959   \n    standing                 1374          0.0061796   \n    laying                   1407           0.014585   \n\n","truncated":false}}
 %---
-%[output:207c1a8f]
+%[output:25d2cb89]
 %   data: {"dataType":"text","outputData":{"text":"test alignment r: 1.00000 1.00000 1.00000\n","truncated":false}}
 %---
-%[output:99edf71c]
+%[output:294e1d34]
 %   data: {"dataType":"text","outputData":{"text":"\ntest: mean body-acceleration spread per activity\n","truncated":false}}
 %---
-%[output:373a5add]
+%[output:760551a5]
 %   data: {"dataType":"text","outputData":{"text":"         <strong>activity<\/strong>         <strong>GroupCount<\/strong>    <strong>mean_bodyAccStd<\/strong>\n    <strong>__________________<\/strong>    <strong>__________<\/strong>    <strong>_______________<\/strong>\n\n    walking                  496             0.22248   \n    walking upstairs         471             0.23648   \n    walking downstairs       420             0.32925   \n    sitting                  491           0.0067998   \n    standing                 532           0.0072407   \n    laying                   537            0.012871   \n\n","truncated":false}}
 %---
-%[output:01b85821]
+%[output:70d69d4c]
 %   data: {"dataType":"text","outputData":{"text":"Train: 7352 windows, 21 subjects\n","truncated":false}}
 %---
-%[output:4d2696e9]
+%[output:99885614]
 %   data: {"dataType":"text","outputData":{"text":"Test:  2947 windows, 9 subjects\n","truncated":false}}
 %---
-%[output:58d901e7]
+%[output:8644720c]
 %   data: {"dataType":"text","outputData":{"text":"Source: https:\/\/archive.ics.uci.edu\/dataset\/240 (downloaded: December 2, 2026)\n","truncated":false}}
 %---
-%[output:6990cb33]
+%[output:985edef8]
 %   data: {"dataType":"text","outputData":{"text":"Phase 1 checks passed.\n","truncated":false}}
 %---
