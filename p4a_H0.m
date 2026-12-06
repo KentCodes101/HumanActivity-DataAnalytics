@@ -1,7 +1,6 @@
 %[text] # CpE-IPC 311 Final Project - Phase 4: MODEL H0 (Simple Statistics)
 %[text] Owner: Role 3 (Data Analyst). Reviewer: Role 5 (Deep Learning Modeler).
 %[text] In this phase I built Model H0, which classifies each window using only 18 simple statistics: the mean and standard deviation of each of the 9 raw channels. This live script trains three reproducible baseline models, evaluates them on held-out validation subjects, records the settings, and makes the single final test-set prediction.
-clear; clc;
 rng(311);                                   % persistent rule: repeatable randomness
 
 %%
@@ -77,7 +76,7 @@ if runFinalTest
     yfitH0 = yfitH0(:);
     save(yfitFile, "yfitH0");
     save(fullfile(resDir, "modelH0.mat"), "trainedModel");
-    fprintf("Saved yfitH0 (%d predictions). Test accuracy: %.2f%%\n", numel(yfitH0), 100*mean(yfitH0 == T0test.Activity));
+    fprintf("Saved yfitH0 (%d predictions). Test accuracy: %.2f%%n", numel(yfitH0), 100*mean(yfitH0 == T0test.Activity));
 else
     disp("Final test prediction skipped (runFinalTest = false).");
 end
