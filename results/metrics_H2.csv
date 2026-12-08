@@ -1,0 +1,2 @@
+Model,AppCrossValidationAccuracy,ValidationSubjectAccuracy,TestAccuracy,MacroRecall,MacroF1
+H2: LSTM,NaN,0.966226138032305,0.898540889039701,0.899324007124638,0.89695269338759
