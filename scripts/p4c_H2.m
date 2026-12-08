@@ -10,10 +10,15 @@ rng(311); % persistent rule: repeatable randomness
 
 %%
 %[text] ## 1. Locate the project and load the Phase 2 data
-try % mfilename is unreliable in live scripts, so ask the editor
-    here = fileparts(matlab.desktop.editor.getActiveFilename);
-catch
-    here = '';
+scriptPath = mfilename("fullpath");
+if ~isempty(scriptPath)
+    here = fileparts(scriptPath);
+else
+    try % Live Editor fallback when mfilename is empty.
+        here = fileparts(matlab.desktop.editor.getActiveFilename);
+    catch
+        here = '';
+    end
 end
 if isempty(here), here = pwd; end
 [~, folderName] = fileparts(here);
@@ -23,11 +28,12 @@ else
     root = here;
 end
 res = fullfile(root, "results");
-assert(isfile(fullfile(res, "phase2_data.mat")), "Run Phase 2 first: results/phase2_data.mat not found.");
-assert(isfile(fullfile(res, "split.mat")), "Run Phase 2 first: results/split.mat not found.");
-load(fullfile(res, "phase2_data.mat"), "XTrain", "XVal", "XTest", "YTrain", "YVal", "YTest", ...
+sourceRes = res;
+assert(isfile(fullfile(sourceRes, "phase2_data.mat")), "Run Phase 2 first: results/phase2_data.mat not found.");
+assert(isfile(fullfile(sourceRes, "split.mat")), "Run Phase 2 first: results/split.mat not found.");
+load(fullfile(sourceRes, "phase2_data.mat"), "XTrain", "XVal", "XTest", "YTrain", "YVal", "YTest", ...
     "subjTrain", "subjVal", "subjTest");
-load(fullfile(res, "split.mat"), "trainSubjects", "valSubjects", "testSubjects");
+load(fullfile(sourceRes, "split.mat"), "trainSubjects", "valSubjects", "testSubjects");
 
 %%
 %[text] ## 2. Check the inputs (the same subject split as every other model)
@@ -62,7 +68,7 @@ valFrequency = 50;
 % Run mode (moved here so that training and testing are separate runs).
 % false = tune: train, plot, log, save the network, never touch the test set.
 % true  = final: load the saved network, predict the test set ONCE, compute the metrics.
-evaluateOnTest = false;
+evaluateOnTest = false; % Set true once after all settings are fixed.
 allowSecondTestRun = false; % keep false: the test set is used once per model
 yfitFile = fullfile(res, "yfitH2.mat");
 
@@ -113,22 +119,25 @@ else
     if isfile(yfitFile) && ~allowSecondTestRun
         error("results/yfitH2.mat exists: the test set was already used. Do not retrain or change settings now.");
     end
+    % Use programmatic plotting below so the script also runs headlessly.
     options = trainingOptions("adam", ...
         InitialLearnRate=initialLR, MiniBatchSize=miniBatchSize, MaxEpochs=maxEpochs, ...
         Shuffle="every-epoch", ...
         ValidationData={XValIn, YVal}, ValidationFrequency=valFrequency, ...
         OutputNetwork="best-validation", Metrics="accuracy", ...
         ExecutionEnvironment="cpu", ... % CPU gives the most repeatable numbers
-        Plots="training-progress", Verbose=false);
+        Plots="none", Verbose=false);
     tStart = tic;
     [net, info] = trainnet(XTrainIn, YTrain, net, "crossentropy", options);
     fprintf("Training time: %.1f s\n", toc(tStart));
+    % Save immediately so a graphics failure cannot discard the trained model.
+    save(fullfile(res, "netH2.mat"), "net", "classNames", "info");
 end
 
 %%
 %[text] ## 7. Training-progress plot (for the report)
 %[text] If training accuracy keeps rising while validation accuracy stays flat or falls, the network is overfitting. Reduce `maxEpochs` or `numHiddenUnits` in section 3 and log the change.
-if ~evaluateOnTest
+if ~evaluateOnTest && usejava("desktop")
     try
         figure;
         tl = tiledlayout(2, 1);
@@ -185,7 +194,7 @@ end
 %%
 %[text] ## 10. Save the network (do not submit this file)
 if ~evaluateOnTest
-    save(fullfile(res, "netH2.mat"), "net", "classNames");
+    save(fullfile(res, "netH2.mat"), "net", "classNames", "info");
 end
 
 %%
@@ -221,10 +230,14 @@ if evaluateOnTest
     writetable(metricsH2, fullfile(res, "metrics_H2.csv"));
     writetable(perClass, fullfile(res, "per_class_metrics_H2.csv"));
 
-    figure;
-    confusionchart(YTest, yfitH2, Title="Model H2 (LSTM): test-set confusion matrix", ...
-        RowSummary="row-normalized", ColumnSummary="column-normalized");
-    exportgraphics(gcf, fullfile(res, "H2_confusion.png"));
+    if usejava("desktop")
+        figure;
+        confusionchart(YTest, yfitH2, Title="Model H2 (LSTM): test-set confusion matrix", ...
+            RowSummary="row-normalized", ColumnSummary="column-normalized");
+        exportgraphics(gcf, fullfile(res, "H2_confusion.png"));
+    else
+        writematrix(C, fullfile(res, "H2_confusion_matrix.csv"));
+    end
     disp("Test predictions saved to results/yfitH2.mat. Do not change any settings now.");
 else
     disp("Test set not used. Tune with validation accuracy, then set evaluateOnTest = true once.");

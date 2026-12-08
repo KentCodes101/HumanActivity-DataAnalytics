@@ -5,7 +5,10 @@
 rng(311);
 %%
 %[text] ## 1. Build the H1 tables
-root    = "/MATLAB Drive/HumanActivity-DataAnalytics-main/HumanActivity-DataAnalytics-main";   % edit if your folder differs
+% Resolve the project from this script so the workflow runs from a fresh
+% MATLAB session on Windows, MATLAB Drive, or another checkout location.
+scriptDir = fileparts(mfilename("fullpath"));
+root     = fileparts(scriptDir);
 resDir  = fullfile(root, "results");
 dataDir = fullfile(root, "data", "UCI HAR Dataset");
 
@@ -60,7 +63,8 @@ classificationLearner
 %%
 %[text] ## 3. Validation-subject accuracy of the exported model
 %[text] Export a model (**Export \> Export Model**, name `trainedModel`, Replace) and run this section once. It detects the model type itself, so nothing needs editing.
-root   = "/MATLAB Drive/HumanActivity-DataAnalytics-main/HumanActivity-DataAnalytics-main";
+scriptDir = fileparts(mfilename("fullpath"));
+root     = fileparts(scriptDir);
 resDir = fullfile(root, "results");
 T1val  = load(fullfile(resDir, "h1_tables.mat"), "T1val").T1val;
 
@@ -112,7 +116,8 @@ disp(settingsLog); %[output:2373d160]
 
 %%
 %[text] ## 5. Final test prediction (run once)
-root   = "/MATLAB Drive/HumanActivity-DataAnalytics-main/HumanActivity-DataAnalytics-main";
+scriptDir = fileparts(mfilename("fullpath"));
+root     = fileparts(scriptDir);
 resDir = fullfile(root, "results");
 yfitFile = fullfile(resDir, "yfitH1.mat");
 
@@ -127,7 +132,8 @@ else
 end %[output:group:294b9246]
 %%
 %[text] ## 6. Phase 5 Step 1: H1 metrics
-root   = "/MATLAB Drive/HumanActivity-DataAnalytics-main/HumanActivity-DataAnalytics-main";
+scriptDir = fileparts(mfilename("fullpath"));
+root     = fileparts(scriptDir);
 resDir = fullfile(root, "results");
 T = load(fullfile(resDir, "h1_tables.mat"), "T1test", "subjTest");
 T1test = T.T1test;  subjTest = T.subjTest;
