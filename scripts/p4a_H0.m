@@ -23,7 +23,7 @@ resDir = fullfile(root, "results");
 load(fullfile(resDir, "h0_tables.mat"));    % T0train, T0val, T0test
 assert(width(T0train) == 19 && width(T0val) == 19 && width(T0test) == 19, "Each H0 table needs 18 statistics + Activity.");
 assert(iscategorical(T0train.Activity) && isequal(categories(T0train.Activity), categories(T0val.Activity)), "Activity must be categorical with the same classes.");
-fprintf("T0train: %d rows | T0val: %d rows | T0test: %d rows\n", height(T0train), height(T0val), height(T0test));
+fprintf("T0train: %d rows | T0val: %d rows | T0test: %d rows\n", height(T0train), height(T0val), height(T0test)); %[output:0fe600b2]
 
 %%
 %[text] ## 2. H0 model definitions and the evaluation protocol
@@ -63,11 +63,11 @@ settingsLog = table(candNames, modelType, settings, appCVAccuracy, ...
     valSubjectAccuracy, selected, ...
     VariableNames=["Variable" "Type" "Settings" "AppCVAccuracy" ...
     "ValSubjectAccuracy" "Selected"]);
-disp(sortrows(settingsLog, "ValSubjectAccuracy", "descend"));
+disp(sortrows(settingsLog, "ValSubjectAccuracy", "descend")); %[output:21944404]
 writetable(settingsLog, fullfile(resDir, "settings_log_H0.csv"));
 bestModelName = candNames(bestIdx);
-fprintf("Selected by validation-subject accuracy: %s (%.2f%%)\n", ...
-    bestModelName, valSubjectAccuracy(bestIdx));
+fprintf("Selected by validation-subject accuracy: %s (%.2f%%)\n", ... %[output:group:2f4ce681] %[output:8d1555db]
+    bestModelName, valSubjectAccuracy(bestIdx)); %[output:group:2f4ce681] %[output:8d1555db]
 
 %%
 %[text] ## 4. Finalize the selected model
@@ -88,7 +88,7 @@ end
 runFinalTest = ~isfile(yfitFile) || ~hasFinalizedModel || ~isfile(predictorFile);
 % bestModelName was selected above using validation subjects.
 
-if runFinalTest
+if runFinalTest %[output:group:4fc19ceb]
     assert(strlength(bestModelName) > 0, "Set bestModelName first.");
     trainedModel = models{bestIdx};
     save(modelFile, "trainedModel", "predictorNames", "bestModelName", ...
@@ -96,11 +96,11 @@ if runFinalTest
     yfitH0 = predict(trainedModel, T0test(:, predictorNames));  % final test prediction
     yfitH0 = yfitH0(:);
     save(yfitFile, "yfitH0");
-    fprintf("Saved yfitH0 (%d predictions). Test accuracy: %.2f%%\n", ...
+    fprintf("Saved yfitH0 (%d predictions). Test accuracy: %.2f%%n", ...
         numel(yfitH0), 100*mean(yfitH0 == T0test.Activity));
 else
-    disp("Final test prediction already finalized; no second test evaluation was run.");
-end
+    disp("Final test prediction already finalized; no second test evaluation was run."); %[output:2d8f342d]
+end %[output:group:4fc19ceb]
 
 %%
 %[text] ## 6. Exported predictor function
@@ -139,5 +139,17 @@ end
 %[appendix]{"version":"1.0"}
 %---
 %[metadata:view]
-%   data: {"layout":"inline"}
+%   data: {"layout":"onright"}
+%---
+%[output:0fe600b2]
+%   data: {"dataType":"text","outputData":{"text":"T0train: 5990 rows | T0val: 1362 rows | T0test: 2947 rows\n","truncated":false}}
+%---
+%[output:21944404]
+%   data: {"dataType":"text","outputData":{"text":"     <strong>Variable<\/strong>            <strong>Type<\/strong>                                               <strong>Settings<\/strong>                                          <strong>AppCVAccuracy<\/strong>    <strong>ValSubjectAccuracy<\/strong>    <strong>Selected<\/strong>\n    <strong>___________<\/strong>    <strong>________________<\/strong>    <strong>___________________________________________________________________________________<\/strong>    <strong>_____________<\/strong>    <strong>__________________<\/strong>    <strong>________<\/strong>\n\n    \"mEnsemble\"    \"Ensemble\"          \"Bagged trees: 30 learners, max splits 5989\"                                              96.611              87.151           true   \n    \"mNeural\"      \"Neural Network\"    \"Feedforward neural network: one 30-unit hidden layer, standardized predictors\"           95.843              86.784           false  \n    \"mSVM\"         \"SVM\"               \"Quadratic ECOC SVM: polynomial order 2, box constraint 1, standardized predictors\"       95.459              81.645           false  \n    \"mKNN\"         \"KNN\"               \"Fine KNN: 1 neighbor, Euclidean distance, equal weight, standardized predictors\"         92.254              78.634           false  \n\n","truncated":false}}
+%---
+%[output:8d1555db]
+%   data: {"dataType":"text","outputData":{"text":"Selected by validation-subject accuracy: mEnsemble (87.15%)\n","truncated":false}}
+%---
+%[output:2d8f342d]
+%   data: {"dataType":"text","outputData":{"text":"Final test prediction already finalized; no second test evaluation was run.\n","truncated":false}}
 %---

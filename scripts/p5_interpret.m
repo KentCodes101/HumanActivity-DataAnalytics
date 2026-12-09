@@ -6,7 +6,18 @@ rng(311);
 
 %% Locate project and load finalized predictions
 scriptPath = mfilename("fullpath");
-if isempty(scriptPath), root = pwd; else, root = fileparts(fileparts(scriptPath)); end
+if isempty(scriptPath) || contains(string(scriptPath), string(tempdir), IgnoreCase=true)
+    try
+        scriptPath = matlab.desktop.editor.getActiveFilename;
+    catch
+        scriptPath = "";
+    end
+end
+if ~isempty(scriptPath) && ~contains(string(scriptPath), string(tempdir), IgnoreCase=true)
+    root = fileparts(fileparts(scriptPath));
+else
+    root = "C:\Users\kentm\Documents\GitHub\HumanActivity-DataAnalytics";
+end
 sourceRes = fullfile(root, "results");
 resOverride = getenv("P5_OUTPUT_DIR");
 if isempty(resOverride), resDir = sourceRes; else, resDir = string(resOverride); end
@@ -56,7 +67,9 @@ for k = 1:3
     writematrix(confusionTables{k}, fullfile(resDir, "confusion_phase5_" + modelCodes(k) + ".csv"));
     if usejava("desktop")
         f = figure("Visible","off");
-        confusionchart(YTest, predictions{k}, Order=orderCat, ...
+        % R2026a does not support an Order name-value for confusionchart.
+        % Pass the already ordered confusion matrix and class labels instead.
+        confusionchart(confusionTables{k}, classNames, ...
             Title=metrics.Model(k) + " test-set confusion matrix", ...
             RowSummary="row-normalized", ColumnSummary="column-normalized");
         exportgraphics(f, fullfile(resDir, "confusion_phase5_" + modelCodes(k) + ".png"), Resolution=200);
