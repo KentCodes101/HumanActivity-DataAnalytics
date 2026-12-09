@@ -150,7 +150,7 @@ end
 %[appendix]{"version":"1.0"}
 %---
 %[metadata:view]
-%   data: {"layout":"inline","rightPanelPercent":8.8}
+%   data: {"layout":"onright","rightPanelPercent":37.5}
 %---
 %[output:7b808ad7]
 %   data: {"dataType":"text","outputData":{"text":"train alignment r: 1.00000 1.00000 1.00000\n","truncated":false}}
