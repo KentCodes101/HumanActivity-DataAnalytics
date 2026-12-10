@@ -1,0 +1,2 @@
+Model,AppCrossValidationAccuracy,ValidationSubjectAccuracy,TestAccuracy,MacroRecall,MacroF1
+H1: engineered features,0.971,0.94273127753304,0.934170342721412,0.933175020374355,0.93306669881918

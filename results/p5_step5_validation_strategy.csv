@@ -1,0 +1,3 @@
+Model,AppCrossValidationAccuracy,ValidationSubjectAccuracy,TestAccuracy,AppToValidationGap,ValidationToTestGap
+H0: simple statistics,96.6110183639399,87.151248164464,80.4886325076349,9.45977019947591,6.66261565682909
+H1: engineered features,97.1,94.273127753304,93.4170342721412,2.826872246696,0.856093481162802

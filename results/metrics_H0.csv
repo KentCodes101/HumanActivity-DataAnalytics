@@ -1,0 +1,2 @@
+Model,AppCrossValidationAccuracy,ValidationSubjectAccuracy,TestAccuracy,MacroRecall,MacroF1
+H0: simple statistics,0.966110183639399,0.87151248164464,0.804886325076349,0.800230399550163,0.799980884160951
