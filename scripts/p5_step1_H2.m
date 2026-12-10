@@ -21,8 +21,9 @@ end
 if ~isempty(scriptPath) && ~contains(string(scriptPath), string(tempdir), IgnoreCase=true)
     here = fileparts(scriptPath);
 else
-    % Fallback for an unsaved Live Editor copy.
-    here = "C:\Users\kentm\Documents\GitHub\HumanActivity-DataAnalytics\scripts";
+    % Fallback for an unsaved Live Editor copy: use the current folder,
+    % so the script runs on every member's computer.
+    here = pwd;
 end
 [~, folderName] = fileparts(here);
 if strcmpi(folderName, "scripts")
@@ -49,7 +50,7 @@ assert(numel(yfit) == numel(YTest), "yfitH2 and YTest have different lengths.");
 assert(isequal(categories(yfit), categories(YTrain)), "Class order of the predictions differs from the training labels.");
 assert(isequal(classNames, categories(YTrain)), "Saved network uses a different class order.");
 assert(~any(isundefined(yfit)), "yfitH2 contains undefined labels.");
-fprintf("Test windows: %d, classes: %d\n", numel(YTest), numel(classNames)); %[output:04b2de6e]
+fprintf("Test windows: %d, classes: %d\n", numel(YTest), numel(classNames));
 
 %%
 %[text] ## 3. Confusion matrix, precision, recall, and F1 for each class
@@ -67,7 +68,7 @@ f1((precision + recall) == 0) = 0;           % a class that is never right has F
 precision(isnan(precision)) = 0;             % a class that is never predicted has precision 0
 perClass = table(string(order), TP, FP, FN, precision, recall, f1, ...
     VariableNames=["Activity" "TP" "FP" "FN" "Precision" "Recall" "F1"]);
-disp(perClass); %[output:3fe5105e]
+disp(perClass);
 
 %%
 %[text] ## 4. Macro averages (unweighted mean over the six classes) and accuracy
@@ -77,8 +78,8 @@ macroRecall    = mean(recall);
 macroF1        = mean(f1);
 testAcc        = sum(TP) / sum(C, "all");
 assert(abs(testAcc - mean(yfit == YTest)) < 1e-12, "Accuracy from the matrix disagrees with the direct count.");
-fprintf("Test accuracy: %.2f%%nMacro precision: %.4f\nMacro recall: %.4f\nMacro F1: %.4f\n", ... %[output:group:44d73f12] %[output:081819d2]
-        100*testAcc, macroPrecision, macroRecall, macroF1); %[output:group:44d73f12] %[output:081819d2]
+fprintf("Test accuracy: %.2f%%\nMacro precision: %.4f\nMacro recall: %.4f\nMacro F1: %.4f\n", ...
+        100*testAcc, macroPrecision, macroRecall, macroF1);
 
 %%
 %[text] ## 5. Validation-subject accuracy (Table 10, third column)
@@ -102,19 +103,19 @@ else
 end
 yVal = scores2label(minibatchpredict(net, XValIn), classNames);
 valAcc = mean(yVal(:) == YVal(:));
-fprintf("Validation-subject accuracy: %.2f%%n", 100*valAcc); %[output:7814543c]
+fprintf("Validation-subject accuracy: %.2f%%\n", 100*valAcc);
 
 % Cross-check against the last row of the settings log (the run that saved this network)
 logFile = fullfile(res, "settings_log_H2.csv");
-if isfile(logFile) %[output:group:9f377d3a]
+if isfile(logFile)
     L = readtable(logFile);
     if abs(L.ValidationSubjectAccuracy(end) - valAcc) > 1e-3
         warning("Validation accuracy (%.4f) differs from the last settings-log row (%.4f). Check which run saved netH2.mat.", ...
                 valAcc, L.ValidationSubjectAccuracy(end));
     else
-        disp("Validation accuracy matches the last row of settings_log_H2.csv."); %[output:24181789]
+        disp("Validation accuracy matches the last row of settings_log_H2.csv.");
     end
-end %[output:group:9f377d3a]
+end
 
 %%
 %[text] ## 6. The H2 row of Table 10
@@ -122,50 +123,32 @@ end %[output:group:9f377d3a]
 %[text] The completed row is written to `metrics_H2.csv`. The per-class precision, recall, F1, and confusion-count values are written to `per_class_metrics_H2.csv` for the report and the Project Lead's integrated metrics table.
 metricsH2 = table("H2: LSTM", NaN, valAcc, testAcc, macroRecall, macroF1, ...
     VariableNames=["Model" "AppCrossValidationAccuracy" "ValidationSubjectAccuracy" "TestAccuracy" "MacroRecall" "MacroF1"]);
-disp(metricsH2); %[output:11a72410]
+% Show the row as one value per line, in percent, so no column is cut off in the PDF.
+% The CSV keeps fractions (0 to 1) because p5_interpret.m multiplies them by 100.
+fprintf("Table 10 row for H2 (LSTM):\n");
+fprintf("  App cross-validation accuracy: not applicable (trained with trainnet)\n");
+fprintf("  Validation-subject accuracy:   %.2f%%\n", 100*valAcc);
+fprintf("  Test accuracy:                 %.2f%%\n", 100*testAcc);
+fprintf("  Macro recall:                  %.2f%%\n", 100*macroRecall);
+fprintf("  Macro F1:                      %.2f%%\n", 100*macroF1);
 writetable(metricsH2, fullfile(res, "metrics_H2.csv"));
 writetable(perClass,  fullfile(res, "per_class_metrics_H2.csv"));
-disp("Saved results/metrics_H2.csv and results/per_class_metrics_H2.csv. Send the first file to the Project Lead."); %[output:3e249b2a]
+fprintf("Saved results/metrics_H2.csv and results/per_class_metrics_H2.csv.\n");
+fprintf("Send metrics_H2.csv to the Project Lead.\n");
 
 %%
 %[text] ## 7. Weakest classes (a note for the written discussion)
 %[text] The final section identifies the two activities with the lowest F1 scores and the most frequent directional confusion. These observations support the Phase 5 discussion of which activities are physically similar and difficult to distinguish.
 [~, worst] = sort(f1);
-fprintf("Lowest F1: %s (%.3f), then %s (%.3f)\n", string(order(worst(1))), f1(worst(1)), string(order(worst(2))), f1(worst(2))); %[output:4651ae40]
+fprintf("Lowest F1: %s (%.3f), then %s (%.3f)\n", string(order(worst(1))), f1(worst(1)), string(order(worst(2))), f1(worst(2)));
 E = C - diag(diag(C));
 [nWrong, k] = max(E, [], "all", "linear");
 [i, j] = ind2sub(size(E), k);
-fprintf("Most common confusion: %s predicted as %s (%d windows)\n", string(order(i)), string(order(j)), nWrong); %[output:921d40b5]
+fprintf("Most common confusion: %s predicted as %s (%d windows)\n", string(order(i)), string(order(j)), nWrong);
 
 %[appendix]{"version":"1.0"}
 %---
 %[metadata:view]
 %   data: {"layout":"onright"}
 %---
-%[output:04b2de6e]
-%   data: {"dataType":"text","outputData":{"text":"Test windows: 2947, classes: 6\n","truncated":false}}
-%---
-%[output:3fe5105e]
-%   data: {"dataType":"text","outputData":{"text":"          <strong>Activity<\/strong>          <strong>TP<\/strong>     <strong>FP<\/strong>     <strong>FN<\/strong>     <strong>Precision<\/strong>    <strong>Recall<\/strong>       <strong>F1<\/strong>   \n    <strong>____________________<\/strong>    <strong>___<\/strong>    <strong>___<\/strong>    <strong>___<\/strong>    <strong>_________<\/strong>    <strong>_______<\/strong>    <strong>_______<\/strong>\n\n    \"walking\"               456      8     40     0.98276     0.91935       0.95\n    \"walking upstairs\"      451     36     20     0.92608     0.95754    0.94154\n    \"walking downstairs\"    415     47      5     0.89827      0.9881    0.94104\n    \"sitting\"               303     28    188     0.91541     0.61711    0.73723\n    \"standing\"              504    180     28     0.73684     0.94737    0.82895\n    \"laying\"                519      0     18           1     0.96648    0.98295\n\n","truncated":false}}
-%---
-%[output:081819d2]
-%   data: {"dataType":"text","outputData":{"text":"Test accuracy: 89.85%nMacro precision: 0.9099\nMacro recall: 0.8993\nMacro F1: 0.8970\n","truncated":false}}
-%---
-%[output:7814543c]
-%   data: {"dataType":"text","outputData":{"text":"Validation-subject accuracy: 96.62%n","truncated":false}}
-%---
-%[output:24181789]
-%   data: {"dataType":"text","outputData":{"text":"Validation accuracy matches the last row of settings_log_H2.csv.\n","truncated":false}}
-%---
-%[output:11a72410]
-%   data: {"dataType":"text","outputData":{"text":"      <strong>Model<\/strong>       <strong>AppCrossValidationAccuracy<\/strong>    <strong>ValidationSubjectAccuracy<\/strong>    <strong>TestAccuracy<\/strong>    <strong>MacroRecall<\/strong>    <strong>MacroF1<\/strong>\n    <strong>__________<\/strong>    <strong>__________________________<\/strong>    <strong>_________________________<\/strong>    <strong>____________<\/strong>    <strong>___________<\/strong>    <strong>_______<\/strong>\n\n    \"H2: LSTM\"               NaN                         0.96623               0.89854         0.89932      0.89695\n\n","truncated":false}}
-%---
-%[output:3e249b2a]
-%   data: {"dataType":"text","outputData":{"text":"Saved results\/metrics_H2.csv and results\/per_class_metrics_H2.csv. Send the first file to the Project Lead.\n","truncated":false}}
-%---
-%[output:4651ae40]
-%   data: {"dataType":"text","outputData":{"text":"Lowest F1: sitting (0.737), then standing (0.829)\n","truncated":false}}
-%---
-%[output:921d40b5]
-%   data: {"dataType":"text","outputData":{"text":"Most common confusion: sitting predicted as standing (180 windows)\n","truncated":false}}
-%---
+
