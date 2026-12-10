@@ -12,7 +12,7 @@ rng(311);                                   % persistent rule: repeatable random
 %[text] ## 1. Locate the project and check that every input exists
 scriptPath = mfilename("fullpath");
 if isempty(scriptPath) || contains(string(scriptPath), string(tempdir), IgnoreCase=true)
-    try   % the Live Editor can run a temporary copy of the script
+    try
         scriptPath = matlab.desktop.editor.getActiveFilename;
     catch
         scriptPath = "";
@@ -38,10 +38,10 @@ disp(table(required', present', VariableNames=["File" "Present"]));
 assert(all(present), "Missing input(s) in results/: %s", strjoin(required(~present), ", "));
 %%
 %[text] ## 2. Load the true test labels and the three prediction vectors
-%[text] Every prediction vector is converted to the class order of `YTest`, so the rows and columns of all three confusion matrices refer to the same activities in the same order. A check stops the script if any prediction has an unknown activity name or the wrong length.
+%[text] All predictions are put in the class order of `YTest`.
 P = load(fullfile(resDir, "phase2_data.mat"), "YTest");
 YTest = P.YTest(:);
-classNames = categories(YTest);             % walking, walking upstairs, ..., laying
+classNames = categories(YTest);
 assert(numel(classNames) == 6 && ~any(isundefined(YTest)), "YTest must hold six defined activities.");
 
 codes  = ["H0" "H1" "H2"];
@@ -57,7 +57,7 @@ end
 fprintf("Test windows: %d | classes: %s\n", numel(YTest), strjoin(string(classNames), ", "));
 %%
 %[text] ## 3. Confusion charts for all three models
-%[text] Each chart is drawn with `confusionchart(YTest, yfit)`. Rows are the true activities and columns the predicted activities, so every off-diagonal cell counts one kind of error. The row summary shows recall per activity and the column summary shows precision per activity.
+%[text] Rows are true activities and columns predicted activities. The row summary shows recall and the column summary shows precision.
 C = cell(1, 3);
 testAcc = zeros(3, 1);
 for k = 1:3
@@ -68,10 +68,9 @@ for k = 1:3
     cm.ColumnSummary = "column-normalized";
     exportgraphics(f, fullfile(resDir, "p5_step3_confusion_" + codes(k) + ".png"), Resolution=200);
 
-    % Same counts as a matrix, in the fixed class order, for the analysis below
     C{k} = confusionmat(YTest, yfit{k}, Order=classNames);
     assert(sum(C{k}, "all") == numel(YTest), "%s: the matrix does not count every window.", codes(k));
-    [~, ord] = ismember(classNames, string(cm.ClassLabels));   % chart and matrix must agree
+    [~, ord] = ismember(classNames, string(cm.ClassLabels));
     assert(isequal(double(cm.NormalizedValues(ord, ord)), C{k}), "%s: chart and matrix disagree.", codes(k));
     writetable(array2table(C{k}, VariableNames=string(classNames)', RowNames=string(classNames)), ...
                fullfile(resDir, "p5_step3_confusion_" + codes(k) + ".csv"), WriteRowNames=true);
@@ -80,7 +79,7 @@ end
 %[text] **Figures (confusion charts).** Test-set confusion matrices of H0, H1, and H2 on the 9 test subjects. Rows are true activities and columns predicted activities; the diagonal holds the correctly classified windows.
 %%
 %[text] ## 4. Identify the best model
-%[text] The best model is the one with the highest **validation-subject accuracy** (the selection measure of Section 9.1), the same rule used in the integrated `p5_interpret.m`. The test set is not used to choose it. Test accuracy and macro F1 are shown beside it only for reference.
+%[text] The best model is the one with the highest **validation-subject accuracy** (Section 9.1). The test set is not used to choose it.
 L0 = readtable(fullfile(resDir, "settings_log_H0.csv"), TextType="string");
 L1 = readtable(fullfile(resDir, "settings_log_H1.csv"), TextType="string");
 L2 = readtable(fullfile(resDir, "metrics_H2.csv"),      TextType="string");
@@ -102,13 +101,13 @@ Cb = C{bestIdx};
 fprintf("Best model (highest validation-subject accuracy): %s (%.2f%%)\n", bestModel, valAcc(bestIdx));
 %%
 %[text] ## 5. The three most frequent confusions of the best model
-%[text] All 30 off-diagonal cells of the best model's confusion matrix are sorted by count. The table lists the three largest, each as (true activity, predicted activity, count), with its share of all the model's errors.
+%[text] The three largest off-diagonal cells, each as (true activity, predicted activity, count), with its share of all errors.
 isOff = ~eye(numel(classNames));
 [ti, pj] = find(isOff);
 counts = Cb(sub2ind(size(Cb), ti, pj));
 allConf = table(string(classNames(ti)), string(classNames(pj)), counts, ...
     VariableNames=["TrueActivity" "PredictedActivity" "Count"]);
-allConf = sortrows(allConf, "Count", "descend");   % stable sort: ties keep class order
+allConf = sortrows(allConf, "Count", "descend");
 nErrors = sum(Cb(isOff));
 topConfusions = allConf(1:3, :);
 topConfusions.ShareOfErrors = round(100 * topConfusions.Count / nErrors, 1);
@@ -116,26 +115,25 @@ topConfusions = addvars(topConfusions, (1:3)', Before=1, NewVariableNames="Rank"
 
 fprintf("%s: %d misclassified test windows out of %d.\n", bestModel, nErrors, numel(YTest));
 disp(topConfusions);
-fprintf("The top three confusions account for %.1f%% of all errors.\n", sum(topConfusions.ShareOfErrors));
+fprintf("The top three confusions account for %.1f%% of all errors.\n", 100 * sum(topConfusions.Count) / nErrors);
 writetable(topConfusions, fullfile(resDir, "p5_step3_top_confusions.csv"));
 %%
 %[text] ## 6. Compare with the Phase 3 hypotheses
 %[text] The two hypotheses written in Phase 3 (Section 8, Question 4) were:
-%[text] - **Hypothesis A:** Sitting and standing will be the most frequently confused pair, because both are nearly motionless and have a similar gravity direction (Figures 3 and 4).
-%[text] - **Hypothesis B:** Walking upstairs will be confused with walking more often than with walking downstairs, because the motion amounts of walking and walking upstairs overlap almost completely in Figure 3, while walking downstairs has a visibly higher motion level. \
-%[text] A pair is counted in both directions (for example, sitting predicted as standing plus standing predicted as sitting). Hypothesis B is also checked in one direction, using only the true walking-upstairs windows.
+%[text] - **Hypothesis A:** Sitting and standing will be the most frequently confused pair, because both are nearly motionless and have similar gravity direction.
+%[text] - **Hypothesis B:** Walking upstairs will be confused with walking more often than with walking downstairs, because their motion amounts overlap almost completely in Figure 3, while walking downstairs has a visibly higher motion level. \
+%[text] A pair is counted in both directions. Hypothesis B is also checked using only the true walking-upstairs windows.
 idx = @(name) find(strcmp(classNames, name));
 sit = idx("sitting"); sta = idx("standing");
 wlk = idx("walking"); up = idx("walking upstairs"); dn = idx("walking downstairs");
 assert(all(~cellfun(@isempty, {sit sta wlk up dn})), "Unexpected activity names.");
 
 pairCount = @(M, a, b) M(a, b) + M(b, a);
-Spair = triu(Cb + Cb', 1);                   % each unordered pair once
+Spair = triu(Cb + Cb', 1);
 [topPairCount, kPair] = max(Spair, [], "all", "linear");
 [pa, pb] = ind2sub(size(Spair), kPair);
 topPairName = string(classNames(pa)) + " / " + string(classNames(pb));
 
-% Hypothesis A
 sitStand = pairCount(Cb, sit, sta);
 if isequal(sort([pa pb]), sort([sit sta]))
     verdictA = "Supported";
@@ -147,7 +145,6 @@ evLinesA = [string(sprintf("Sitting/standing pair: %d windows (sitting->standing
             string(sprintf("Most confused pair overall: %s (%d windows).", topPairName, topPairCount))];
 evidenceA = join(evLinesA, " ");
 
-% Hypothesis B
 upW_row = Cb(up, wlk);   upDn_row = Cb(up, dn);
 upW_pair = pairCount(Cb, up, wlk);   upDn_pair = pairCount(Cb, up, dn);
 rowHolds = upW_row > upDn_row;   pairHolds = upW_pair > upDn_pair;
@@ -167,7 +164,7 @@ hypotheses = table(["A: sitting/standing is the most confused pair"; ...
                    [evidenceA; evidenceB], [verdictA; verdictB], ...
                    VariableNames=["Hypothesis" "Evidence" "Verdict"]);
 fprintf("Hypothesis check for %s:\n", bestModel);
-evLines = {evLinesA, evLinesB};            % printed line by line so nothing is cut off in the PDF
+evLines = {evLinesA, evLinesB};
 for h = 1:height(hypotheses)
     fprintf("\n%s\n  Evidence:\n", hypotheses.Hypothesis(h));
     fprintf("    %s\n", evLines{h});
@@ -175,7 +172,6 @@ for h = 1:height(hypotheses)
 end
 writetable(hypotheses, fullfile(resDir, "p5_step3_hypotheses.csv"));
 
-% Are the hypothesized pairs among the top three confusions?
 inTop = @(a, b) any((topConfusions.TrueActivity == a & topConfusions.PredictedActivity == b) | ...
                     (topConfusions.TrueActivity == b & topConfusions.PredictedActivity == a));
 fprintf("\nSitting/standing in the top three: %s\n", yesNo(inTop("sitting", "standing")));
@@ -183,7 +179,7 @@ fprintf("Walking upstairs/walking in the top three: %s\n", yesNo(inTop("walking 
 fprintf("Walking upstairs/walking downstairs in the top three: %s\n", yesNo(inTop("walking upstairs", "walking downstairs")));
 %%
 %[text] ## 7. The same hypothesis counts for all three models (supporting evidence)
-%[text] This table shows whether the confusion pattern belongs only to the best model or is shared by all three. Counts include both directions of each pair. Each row is one pair of activities and each column one model, so the table fits the page width.
+%[text] Counts include both directions of each pair.
 assert(isequal(classNames(1:3), {'walking'; 'walking upstairs'; 'walking downstairs'}), ...
        "Dynamic/static count assumes the three walking classes come first.");
 pairCounts = [cellfun(@(M) pairCount(M, sit, sta), C)
@@ -204,21 +200,19 @@ fprintf("Saved in results/:\n  p5_step3_confusion.mat\n  p5_step3_top_confusions
         "  p5_step3_hypotheses.csv\n  p5_step3_confusion_H0/H1/H2 (.png and .csv)\n");
 %%
 %[text] ## 9. Discussion (for the report)
-%[text] **Top confusions of the best model.** H2 (LSTM) was chosen as the best model because it had the highest validation-subject accuracy (96.62%). It misclassified 299 of the 2,947 test windows. Its three most frequent confusions are sitting predicted as standing (180 windows, 60.2% of all errors), walking predicted as walking downstairs (31, 10.4%), and standing predicted as sitting (28, 9.4%). Together they account for 80.0% of the errors. The sitting-to-standing error alone means that H2 recovers only 303 of the 491 sitting windows (recall 61.7%), and because so many sitting windows are labeled standing, the precision of standing drops to 73.7%.
-%[text] **Hypothesis A (supported).** Sitting and standing are the most confused pair for H2: 208 windows in both directions, which is 69.6% of all its errors. The pair is also the most confused one for H1 (98 windows), but not for H0, where upstairs/walking is larger (223 vs 159). This matches Figures 3 and 4. Both postures are nearly motionless, so the amount of motion cannot separate them, and with the phone at the waist the only difference is a small tilt of the gravity vector (about 0.2 to 0.3 g on the y and z axes). The H2 errors are strongly one-sided (180 sitting-to-standing against 28 standing-to-sitting), so the network tends to call an upright, motionless window "standing" when the tilt is small; this suggests the small gravity difference does not transfer well from the training subjects to some test subjects.
-%[text] **Hypothesis B (not supported for the best model).** For H2, true walking-upstairs windows were predicted as walking downstairs more often than as walking (16 vs 4), and the pair totals point the same way (upstairs/downstairs 17 vs upstairs/walking 13). These counts are very small, however, so they show only that H2 rarely confuses walking upstairs with anything, not a clear preference. The hypothesis does hold strongly for H0 (223 vs 78), and not for H1 (28 vs 49). This pattern is consistent with how the hypothesis was formed: it was based on Figure 3, which shows only the amount of motion, and that is essentially the information H0 uses. H1 and H2 also see the shape and rhythm of the signals, and walking upstairs and walking downstairs share the same stair-stepping rhythm, so once the amount of motion is no longer the main cue, the two stair activities become the closer pair.
-%[text] **A confusion that was not hypothesized.** H2 predicted 18 laying windows as walking upstairs, and 26 of its errors cross between static and dynamic activities, compared with only 2 for H0 and 3 for H1. Laying should be easy to recognize because gravity moves to the y and z axes (Figure 4), so these errors are unexpected; they are worth inspecting as error examples in Step 6.
-%[text] **Caution (Step 2).** These counts come from only 9 test subjects. Differences of a few windows between two cells or between two models, such as the 13 vs 17 in Hypothesis B, should not be treated as meaningful.
+%[text] **Top confusions of the best model.** H2 (LSTM) was chosen as the best model because it had the highest validation-subject accuracy (96.62%). It misclassified 299 of the 2,947 test windows. Its three most frequent confusions are sitting predicted as standing (180 windows, 60.2% of all errors), walking predicted as walking downstairs (31, 10.4%), and standing predicted as sitting (28, 9.4%). Together they account for 79.9% of the errors. The sitting-to-standing error alone means that H2 recovers only 303 of the 491 sitting windows (recall 61.7%), and because so many sitting windows are labeled standing, the precision of standing drops to 73.7%.
+%[text] **Hypothesis A (supported).** Sitting and standing are the most confused pair for H2: 208 windows in both directions, which is 69.6% of all its errors. The pair is also the most confused one for H1 (98 windows), but not for H0, where upstairs/walking is larger (223 vs 159). This is consistent with Figures 3 and 4. Both postures are nearly motionless, so the amount of motion is unlikely to separate them. In Phase 3, their mean gravity direction differed only slightly (about 0.2 to 0.3 g on the y and z axes, training subjects). The H2 errors are strongly one-sided (180 sitting-to-standing against 28 standing-to-sitting). A possible explanation is that this small difference does not carry over well from the training subjects to some test subjects, but this step does not test it.
+%[text] **Hypothesis B (not supported for the best model).** For H2, true walking-upstairs windows were predicted as walking downstairs more often than as walking (16 vs 4), and the pair totals point the same way (upstairs/downstairs 17 vs upstairs/walking 13). These counts are very small, however, so they do not show a clear preference. The hypothesis does hold for H0 (223 vs 78 in both directions) but not for H1 (28 vs 49). Hypothesis B was based on Figure 3, which shows only the amount of motion, while all three models receive more information than that (H0 uses the mean and standard deviation of all 9 channels). A possible explanation for H1 and H2 is that the two stair activities have a similar stepping rhythm, but this step does not test it.
+%[text] **A confusion that was not hypothesized.** H2 predicted 18 laying windows as walking upstairs, and 26 of its errors cross between static and dynamic activities, compared with only 2 for H0 and 3 for H1. Laying was expected to be easy to recognize because gravity moves to the y and z axes (Figure 4), so these errors are surprising; they are worth inspecting as error examples in Step 6.
+%[text] **Caution.** These counts come from only 9 test subjects. Differences of a few windows between two cells or between two models, such as the 13 vs 17 in Hypothesis B, should not be treated as meaningful.
 %%
 %[text] ## Local functions (must stay at the end of the script)
 function y = alignLabels(y, classNames, name)
-    % Converts predictions to categorical with exactly the class order of YTest
     y = categorical(string(y(:)), classNames);
     assert(~any(isundefined(y)), "%s contains labels that are not activity names.", name);
 end
 
 function p = toPercent(v)
-    % Accepts a fraction (0.966) or a percentage (96.6), returns a percentage
     if iscell(v), v = v{1}; end
     if isstring(v) || ischar(v), v = str2double(v); end
     p = double(v);
@@ -226,7 +220,6 @@ function p = toPercent(v)
 end
 
 function m = macroF1Percent(M)
-    % Unweighted mean of the per-class F1 scores, in percent
     TP = diag(M);
     precision = TP ./ sum(M, 1)';
     recall    = TP ./ sum(M, 2);
@@ -242,5 +235,5 @@ end
 %[appendix]{"version":"1.0"}
 %---
 %[metadata:view]
-%   data: {"layout":"onright"}
 %---
+

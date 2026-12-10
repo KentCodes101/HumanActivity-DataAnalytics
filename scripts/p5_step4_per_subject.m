@@ -12,7 +12,7 @@ rng(311);                                   % persistent rule: repeatable random
 %[text] ## 1. Locate the project and check that every input exists
 scriptPath = mfilename("fullpath");
 if isempty(scriptPath) || contains(string(scriptPath), string(tempdir), IgnoreCase=true)
-    try   % the Live Editor can run a temporary copy of the script
+    try
         scriptPath = matlab.desktop.editor.getActiveFilename;
     catch
         scriptPath = "";
@@ -37,7 +37,7 @@ disp(table(required', present', VariableNames=["File" "Present"]));
 assert(all(present), "Missing input(s) in results/: %s", strjoin(required(~present), ", "));
 %%
 %[text] ## 2. Load the labels, the subject IDs, and the predictions
-%[text] `subjTest` gives the subject number of every test window, in the same order as `YTest` and the predictions. The best model is read from the Step 3 results, and its overall test accuracy is checked against the Step 3 summary table so the two steps cannot disagree.
+%[text] The best model is read from the Step 3 results, and its test accuracy is checked against the Step 3 summary table.
 P = load(fullfile(resDir, "phase2_data.mat"), "YTest", "subjTest");
 YTest = P.YTest(:);
 subjTest = P.subjTest(:);
@@ -45,7 +45,7 @@ classNames = categories(YTest);
 assert(numel(subjTest) == numel(YTest), "subjTest and YTest have different lengths.");
 subjects = unique(subjTest);
 assert(numel(subjects) == 9, "Expected 9 test subjects, found %d.", numel(subjects));
-if isfile(fullfile(resDir, "split.mat"))   % same test subjects as the Phase 2 split
+if isfile(fullfile(resDir, "split.mat"))
     S = load(fullfile(resDir, "split.mat"), "testSubjects");
     assert(isequal(subjects, sort(S.testSubjects(:))), "Test subjects differ from split.mat.");
 end
@@ -72,7 +72,7 @@ fprintf("Overall test accuracy: %.2f%% on %d windows from subjects %s\n", ...
         overallAcc, numel(YTest), mat2str(subjects'));
 %%
 %[text] ## 3. Test accuracy of each test subject (best model)
-%[text] For each subject s, the accuracy is the number of that subject's windows predicted correctly divided by the number of that subject's windows. The per-subject counts must add up to the overall totals.
+%[text] Accuracy of a subject = that subject's correctly predicted windows divided by that subject's windows.
 nWin  = arrayfun(@(s) sum(subjTest == s), subjects);
 nCorr = arrayfun(@(s) sum(bestPred(subjTest == s) == YTest(subjTest == s)), subjects);
 acc   = 100 * nCorr ./ nWin;
@@ -97,7 +97,7 @@ fprintf("Mean of the 9 subject accuracies: %.2f%% (overall, window-weighted: %.2
         mean(acc), overallAcc);
 %%
 %[text] ## 4. Bar chart of per-subject accuracy
-%[text] One bar per test subject. The lowest subject is drawn in orange, the highest in green, and the dashed line marks the overall test accuracy. The vertical axis starts at 0 so that the bar heights are not exaggerated. Each value is written inside its bar and the dashed line is named in the legend, so no label overlaps the line.
+%[text] The lowest subject is orange, the highest is green, and the dashed line is the overall test accuracy.
 f = figure(Position=[100 100 900 500]);
 x = categorical(string(subjects));
 x = reordercats(x, string(subjects));
@@ -122,7 +122,7 @@ exportgraphics(f, fullfile(resDir, "p5_step4_per_subject.png"), Resolution=200);
 %[text] **Figure (per-subject accuracy).** Test accuracy of the best model for each of the 9 test subjects. The dashed line is the overall test accuracy over all 2,947 test windows; orange marks the lowest subject and green the highest.
 %%
 %[text] ## 5. Where each subject's errors come from
-%[text] For each subject, the table gives the most frequent confusion and how many of the subject's errors are between sitting and standing (the main confusion found in Step 3). This shows whether a low accuracy comes from one activity pair or from errors spread over many activities.
+%[text] The most frequent confusion of each subject, and how many of the subject's errors are between sitting and standing.
 sit = find(strcmp(classNames, "sitting"));
 sta = find(strcmp(classNames, "standing"));
 mainConf = strings(numel(subjects), 1);
@@ -156,9 +156,12 @@ disp(lowConf);
 totalSitStand = sum(sitStand);
 fprintf("Subject %d (lowest) has %d of the %d sitting/standing errors (%.1f%%).\n", ...
         subjects(iLow), sitStand(iLow), totalSitStand, 100 * sitStand(iLow) / max(totalSitStand, 1));
+layUp = YTest == "laying" & bestPred == "walking upstairs";
+fprintf("Subject %d (lowest) has %d of the %d laying -> walking upstairs errors.\n", ...
+        subjects(iLow), sum(layUp & mLow), sum(layUp));
 %%
-%[text] ## 6. Per-subject accuracy of all three models (for Step 2)
-%[text] Step 2 says not to claim that one model is better on the basis of a difference smaller than the spread of the per-subject accuracies from this step. The spread used here is the range of the best model's per-subject accuracies. Because one unusual subject can make the range very wide, a second check is added: the two models are compared subject by subject (a paired comparison). A model whose advantage is smaller than the range but appears on every one of the 9 subjects is reported as consistently better; otherwise no winner is claimed.
+%[text] ## 6. Per-subject accuracy and spread of all three models
+%[text] Step 2 uses these results to judge the differences between models.
 accAll = zeros(numel(subjects), 3);
 for k = 1:3
     accAll(:, k) = arrayfun(@(s) 100 * mean(yfit{k}(subjTest == s) == YTest(subjTest == s)), subjects);
@@ -171,33 +174,6 @@ writetable(allModels, fullfile(resDir, "p5_step4_per_subject_all_models.csv"));
 spreadTable = table(codes', min(accAll)', max(accAll)', (max(accAll) - min(accAll))', std(accAll)', ...
     VariableNames=["Model" "LowestPct" "HighestPct" "RangePts" "SDPts"]);
 disp(spreadTable);
-
-testAccAll = 100 * cellfun(@(y) mean(y == YTest), yfit);
-pairsIdx = [1 2; 1 3; 2 3];
-for p = 1:size(pairsIdx, 1)
-    a = pairsIdx(p, 1); c = pairsIdx(p, 2);
-    d = testAccAll(c) - testAccAll(a);
-    winsA = sum(accAll(:, a) > accAll(:, c));
-    winsC = sum(accAll(:, c) > accAll(:, a));
-    pd = accAll(:, c) - accAll(:, a);           % paired per-subject differences
-    if d >= 0, leader = codes(c); else, leader = codes(a); end
-    if abs(d) >= spreadRange
-        verdict = "Larger than the per-subject range: " + leader + " is better.";
-    elseif winsA == numel(subjects) || winsC == numel(subjects)
-        verdict = "Smaller than the range, but " + leader + ...
-                  " is better on all " + numel(subjects) + " subjects: consistent advantage.";
-    else
-        verdict = "Smaller than the range and not consistent across subjects: do not claim a winner.";
-    end
-    fprintf("\n%s vs %s: test accuracy %.2f%% vs %.2f%% (difference %.2f points)\n", ...
-            codes(a), codes(c), testAccAll(a), testAccAll(c), abs(d));
-    fprintf("  Subjects won: %s %d, %s %d, tied %d (of %d)\n", ...
-            codes(a), winsA, codes(c), winsC, numel(subjects) - winsA - winsC, numel(subjects));
-    fprintf("  Per-subject difference (%s minus %s): mean %.2f, min %.2f, max %.2f points\n", ...
-            codes(c), codes(a), mean(pd), min(pd), max(pd));
-    fprintf("  Verdict: %s\n", verdict);
-end
-fprintf("\n(Per-subject range of %s used for the comparison: %.2f points.)\n", bestModel, spreadRange);
 %%
 %[text] ## 7. Save the results for the Project Lead
 save(fullfile(resDir, "p5_step4_per_subject.mat"), "perSubject", "subjects", "acc", ...
@@ -207,7 +183,7 @@ fprintf("Saved in results/:\n  p5_step4_per_subject.png\n  p5_step4_per_subject.
         "  p5_step4_per_subject_all_models.csv\n  p5_step4_per_subject.mat\n");
 %%
 %[text] ## 8. Summary (for the report)
-%[text] The sentences below are generated from the results above, so they always match the numbers in this file.
+%[text] These sentences are generated from the results above.
 fprintf("%s reached a test accuracy of %.2f%% overall, but its accuracy\n", bestModel, overallAcc);
 fprintf("varied from %.2f%% (subject %d) to %.2f%% (subject %d) across the\n", ...
         lowAcc, subjects(iLow), highAcc, subjects(iHigh));
@@ -218,13 +194,12 @@ fprintf("out of %d errors for that subject.\n", nWin(iLow) - nCorr(iLow));
 others = setdiff(1:3, bestIdx);
 fprintf("On subject %d, %s scored %.2f%% and %s scored %.2f%%.\n", subjects(iLow), ...
         codes(others(1)), accAll(iLow, others(1)), codes(others(2)), accAll(iLow, others(2)));
-fprintf("Without subject %d, the mean accuracy of %s over the other 8 subjects is %.2f%%.\n", ...
-        subjects(iLow), codes(bestIdx), mean(acc(setdiff(1:numel(acc), iLow))));
-%[text] **Interpretation.** The same model performs very differently on different people. The test subjects were never seen during training, and each person sits, stands, and walks in a slightly different way and wears the phone with a slightly different tilt at the waist. This matters most for activities that are separated only by small differences, such as sitting and standing, which differ only by a small tilt of the gravity vector (Figure 4). Because the test set contains only 9 subjects, a single unusual person can move the overall test accuracy by several points, so the per-subject results above are the yardstick that Step 2 uses for comparing models.
+fprintf("Without subject %d, the overall test accuracy of %s would be %.2f%% instead of %.2f%%.\n", ...
+        subjects(iLow), codes(bestIdx), 100 * (sum(nCorr) - nCorr(iLow)) / (sum(nWin) - nWin(iLow)), overallAcc);
+%[text] **Interpretation.** The same model performs very differently on different people. The test subjects were not seen during training. A possible explanation is that people sit, stand, and walk differently, or wear the phone at a slightly different tilt, which would matter most for sitting and standing, whose gravity directions differ only slightly (Figure 4). This step does not test that. With only 9 test subjects, one unusual person can move the overall test accuracy by about 3 points, so differences between models should be read together with the per-subject results (Step 2).
 %%
 %[text] ## Local functions (must stay at the end of the script)
 function y = alignLabels(y, classNames, name)
-    % Converts predictions to categorical with exactly the class order of YTest
     y = categorical(string(y(:)), classNames);
     assert(~any(isundefined(y)), "%s contains labels that are not activity names.", name);
 end
@@ -232,5 +207,5 @@ end
 %[appendix]{"version":"1.0"}
 %---
 %[metadata:view]
-%   data: {"layout":"onright"}
 %---
+
