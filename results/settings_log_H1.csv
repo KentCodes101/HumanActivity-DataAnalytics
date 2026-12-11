@@ -1,4 +1,0 @@
-Model,Settings,AppCVAccuracy,ValSubjectAccuracy
-Bagged Trees,PCA 95% variance (66 components); Bagged Trees,94.2,85.9765051395007
-Narrow Neural Network,PCA 95% variance (66 components); Narrow Neural Network,96.3,91.1894273127753
-Efficient Linear SVM,PCA 95% variance (66 components); Efficient Linear SVM,97.1,94.273127753304

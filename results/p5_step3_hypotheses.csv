@@ -1,3 +1,0 @@
-Hypothesis,Evidence,Verdict
-A: sitting/standing is the most confused pair,"Sitting/standing pair: 208 windows (sitting->standing 180, standing->sitting 28). Most confused pair overall: sitting / standing (208 windows).",Supported
-B: upstairs confused with walking more than with downstairs,"True walking upstairs predicted as walking: 4, as walking downstairs: 16. Both directions: upstairs/walking 13 vs upstairs/downstairs 17.",Not supported
