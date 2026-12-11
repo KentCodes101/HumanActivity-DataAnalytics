@@ -1,5 +1,0 @@
-Variable,Type,Settings,AppCVAccuracy,ValSubjectAccuracy,Selected
-mEnsemble,Ensemble,"Bagged trees: 30 learners, max splits 5989",96.6110183639399,87.151248164464,1
-mSVM,SVM,"Quadratic ECOC SVM: polynomial order 2, box constraint 1, standardized predictors",95.4590984974958,81.6446402349486,0
-mKNN,KNN,"Fine KNN: 1 neighbor, Euclidean distance, equal weight, standardized predictors",92.2537562604341,78.6343612334802,0
-mNeural,Neural Network,"Feedforward neural network: one 30-unit hidden layer, standardized predictors",95.8430717863105,86.784140969163,0
