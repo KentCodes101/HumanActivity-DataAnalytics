@@ -18,6 +18,9 @@ if ~isempty(scriptPath) && ~contains(string(scriptPath), string(tempdir), Ignore
 else
     root = "C:\Users\kentm\Documents\GitHub\HumanActivity-DataAnalytics";
 end
+if endsWith(string(root), "\report", IgnoreCase=true)
+    root = fileparts(root);
+end
 sourceRes = fullfile(root, "results");
 resOverride = getenv("P5_OUTPUT_DIR");
 if isempty(resOverride), resDir = sourceRes; else, resDir = string(resOverride); end
@@ -66,13 +69,14 @@ modelCodes = ["H0" "H1" "H2"];
 for k = 1:3
     writematrix(confusionTables{k}, fullfile(resDir, "confusion_phase5_" + modelCodes(k) + ".csv"));
     if usejava("desktop")
-        f = figure("Visible","off");
+        f = figure("Visible","off", Position=[100 100 2500 1800]);
         % R2026a does not support an Order name-value for confusionchart.
         % Pass the already ordered confusion matrix and class labels instead.
         confusionchart(confusionTables{k}, classNames, ...
             Title=metrics.Model(k) + " test-set confusion matrix", ...
             RowSummary="row-normalized", ColumnSummary="column-normalized");
-        exportgraphics(f, fullfile(resDir, "confusion_phase5_" + modelCodes(k) + ".png"), Resolution=200);
+        set(findall(f, "-property", "FontSize"), "FontSize", 22);
+        exportgraphics(f, fullfile(resDir, "confusion_phase5_" + modelCodes(k) + ".png"), Resolution=600);
         close(f);
     end
 end
@@ -94,9 +98,10 @@ perSubject = table(subjects(:), windowCounts(:), subjectAccuracy(:), ...
     VariableNames=["Subject" "Windows" "Accuracy"]);
 writetable(perSubject, fullfile(resDir, "per_subject_accuracy_best_model.csv"));
 if usejava("desktop")
-    f = figure("Visible","off"); bar(subjects, 100*subjectAccuracy); ylim([0 100]);
-    xlabel("Test subject"); ylabel("Accuracy (%)"); title("Best model: per-subject test accuracy"); grid on;
-    exportgraphics(f, fullfile(resDir, "per_subject_accuracy_best_model.png"), Resolution=200); close(f);
+    f = figure("Visible","off", Position=[100 100 2500 1600]); bar(subjects, 100*subjectAccuracy); ylim([0 100]);
+    ax = gca; ax.FontSize = 22;
+    xlabel("Test subject", FontSize=24); ylabel("Accuracy (%)", FontSize=24); title("Best model: per-subject test accuracy", FontSize=28); grid on;
+    exportgraphics(f, fullfile(resDir, "per_subject_accuracy_best_model.png"), Resolution=600); close(f);
 end
 
 %% Two misclassified windows beside correctly classified examples of predicted activities
@@ -125,13 +130,14 @@ if ~usejava("desktop") && ~isempty(mis)
     writetable(signalTable, fullfile(resDir, "error_example_signals_phase5.csv"));
 end
 if usejava("desktop") && ~isempty(mis)
-    f = figure("Visible","off"); tl = tiledlayout(numel(mis),2);
+    f = figure("Visible","off", Position=[100 100 2500 2000]); tl = tiledlayout(numel(mis),2, TileSpacing="compact", Padding="compact");
     for j=1:numel(mis)
         nexttile; plotWindow(XTest{exampleRows(j)}); title("Misclassified: " + string(YTest(exampleRows(j))) + " -> " + string(bestPred(exampleRows(j))));
         nexttile; plotWindow(XTest{correctRows(j)}); title("Correct predicted " + string(bestPred(exampleRows(j))));
     end
-    title(tl, "Best model error examples: raw 9-channel windows");
-    exportgraphics(f, fullfile(resDir, "error_examples_phase5.png"), Resolution=200); close(f);
+    set(findall(f, "-property", "FontSize"), "FontSize", 20);
+    title(tl, "Best model error examples: raw 9-channel windows", FontSize=28);
+    exportgraphics(f, fullfile(resDir, "error_examples_phase5.png"), Resolution=600); close(f);
 end
 
 %% Integrated written interpretation for the report

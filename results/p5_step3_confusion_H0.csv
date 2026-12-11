@@ -1,7 +1,0 @@
-Row,walking,walking upstairs,walking downstairs,sitting,standing,laying
-walking,313,115,68,0,0,0
-walking upstairs,108,346,17,0,0,0
-walking downstairs,45,61,314,0,0,0
-sitting,0,2,0,432,57,0
-standing,0,0,0,102,430,0
-laying,0,0,0,0,0,537

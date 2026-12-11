@@ -26,6 +26,8 @@ end
 [~, folderName] = fileparts(here);
 if strcmpi(folderName, "scripts")
     root = fileparts(here);
+elseif strcmpi(folderName, "report")
+root = fileparts(here);
 else
     root = here;
 end
@@ -98,7 +100,7 @@ fprintf("Mean of the 9 subject accuracies: %.2f%% (overall, window-weighted: %.2
 %%
 %[text] ## 4. Bar chart of per-subject accuracy
 %[text] The lowest subject is orange, the highest is green, and the dashed line is the overall test accuracy.
-f = figure(Position=[100 100 900 500]);
+f = figure(Position=[100 100 2500 1600]);
 x = categorical(string(subjects));
 x = reordercats(x, string(subjects));
 b = bar(x, acc, FaceColor="flat");
@@ -110,7 +112,7 @@ hLine = yline(overallAcc, "--k", LineWidth=1.2, ...
               DisplayName=sprintf("Overall test accuracy (%.1f%%)", overallAcc));
 text(b.XEndPoints, 4 * ones(size(acc)), compose("%.1f", acc), ...
      HorizontalAlignment="center", VerticalAlignment="bottom", ...
-     FontSize=10, FontWeight="bold", Color="w");
+FontSize=18, FontWeight="bold", Color="w");
 hold off
 ylim([0 115]); grid on
 legend(hLine, Location="northwest");
@@ -118,7 +120,8 @@ xlabel("Test subject ID"); ylabel("Test accuracy (%)");
 title(bestModel + ": test accuracy per subject");
 subtitle(sprintf("Lowest: subject %d (%.1f%%), orange | Highest: subject %d (%.1f%%), green", ...
          subjects(iLow), lowAcc, subjects(iHigh), highAcc));
-exportgraphics(f, fullfile(resDir, "p5_step4_per_subject.png"), Resolution=200);
+set(findall(f, "-property", "FontSize"), "FontSize", 22);
+exportgraphics(f, fullfile(resDir, "p5_step4_per_subject.png"), Resolution=600);
 %[text] **Figure (per-subject accuracy).** Test accuracy of the best model for each of the 9 test subjects. The dashed line is the overall test accuracy over all 2,947 test windows; orange marks the lowest subject and green the highest.
 %%
 %[text] ## 5. Where each subject's errors come from
