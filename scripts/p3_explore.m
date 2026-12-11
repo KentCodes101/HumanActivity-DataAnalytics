@@ -19,6 +19,8 @@ end
 
 if strcmpi(folderName, "scripts")
     root = fileparts(here);
+elseif strcmpi(folderName, "report")
+    root = fileparts(here);
 else
     root = here;
 end
@@ -54,12 +56,15 @@ fprintf("T0train: %d x %d | T0val: %d x %d | T0test: %d x %d\n", size(T0train), 
 %[text] ## 3. Figure 1 - Windows per activity (training set)
 G1 = groupsummary(T0train, "Activity");
 G1.Percent = 100 * G1.GroupCount / sum(G1.GroupCount);
-f1 = figure; ax1 = axes(f1); %[output:584b843b]
+f1 = figure(Position=[100 100 2500 1600]); ax1 = axes(f1); %[output:584b843b]
 bar(ax1, G1.Activity, G1.GroupCount); %[output:584b843b]
 title(ax1, "Windows per activity (training subjects)") %[output:584b843b]
 xlabel(ax1, "Activity"); ylabel(ax1, "Number of windows"); grid(ax1, "on") %[output:584b843b]
 drawnow
-exportgraphics(ax1, fullfile(resDir, "fig1_class_balance.png"), Resolution=300); %[output:584b843b]
+ax1.FontSize = 24;
+title(ax1, "Windows per activity (training subjects)", FontSize=30)
+xlabel(ax1, "Activity", FontSize=24); ylabel(ax1, "Number of windows", FontSize=24)
+exportgraphics(ax1, fullfile(resDir, "fig1_class_balance.png"), Resolution=600); %[output:584b843b]
 disp(G1) %[output:5dce0c78]
 fprintf("Largest/smallest class ratio: %.2f\n", max(G1.GroupCount)/min(G1.GroupCount)); %[output:83da6b19]
 %[text] **Figure 1.** Number of training windows per activity. Laying is the largest class and walking downstairs the smallest; the classes are mildly imbalanced.
@@ -67,28 +72,30 @@ fprintf("Largest/smallest class ratio: %.2f\n", max(G1.GroupCount)/min(G1.GroupC
 %%
 %[text] ## 4. Figure 2 - Body acceleration of one window per activity
 t = (0:127) / 50;                                   % seconds at 50 Hz
-f2 = figure(Position=[100 100 1100 700]); %[output:3e5dde0e]
+f2 = figure(Position=[100 100 2500 2000]); %[output:3e5dde0e]
 tl = tiledlayout(3, 2, TileSpacing="compact", Padding="compact"); %[output:3e5dde0e]
 for a = 1:numel(actNames)
     idx = find(YTrain == actNames{a});
     k = idx(randi(numel(idx)));                     % reproducible via rng(311)
     ax = nexttile; %[output:3e5dde0e]
-    plot(ax, t, squeeze(Xtr(k,:,4:6)), LineWidth=1)
-    title(ax, actNames{a}); grid(ax, "on")
+    plot(ax, t, squeeze(Xtr(k,:,4:6)), LineWidth=2.5)
+    title(ax, actNames{a}, FontSize=24); grid(ax, "on")
+    ax.FontSize = 20;
     if a == 1, ax1 = ax; end
 end
 % One shared legend in its own tile on the right, so it covers no data
 lgd = legend(ax1, ["body acc x" "body acc y" "body acc z"]); %[output:3e5dde0e]
 lgd.Layout.Tile = "east"; %[output:3e5dde0e]
-title(tl, "Body acceleration of one window per activity") %[output:3e5dde0e]
-xlabel(tl, "Time (s)"); ylabel(tl, "Acceleration (g)") %[output:3e5dde0e]
+title(tl, "Body acceleration of one window per activity", FontSize=30) %[output:3e5dde0e]
+xlabel(tl, "Time (s)", FontSize=24); ylabel(tl, "Acceleration (g)", FontSize=24) %[output:3e5dde0e]
+lgd.FontSize = 20;
 drawnow
-exportgraphics(tl, fullfile(resDir, "fig2_body_acc_windows.png"), Resolution=300); %[output:3e5dde0e]
+exportgraphics(tl, fullfile(resDir, "fig2_body_acc_windows.png"), Resolution=600); %[output:3e5dde0e]
 %[text] **Figure 2.** The three body-acceleration channels of one randomly chosen training window per activity (128 samples = 2.56 s at 50 Hz). The walking activities oscillate periodically with large amplitude; the static activities are nearly flat, and each panel has its own vertical scale.
 
 %%
 %[text] ## 5. Figure 3 - Standard deviation of total acceleration (x-axis)
-f3 = figure(Position=[50 50 1400 750]); %[output:87500ec0]
+f3 = figure(Position=[50 50 2500 1400]); %[output:87500ec0]
 try theme(f3, "dark"); end                          %#ok<TRYNC> black background %[output:87500ec0]
 tl3 = tiledlayout(f3, 1, 1, Padding="loose"); %[output:87500ec0]
 ax3 = nexttile(tl3); hold(ax3, "on") %[output:87500ec0]
@@ -105,12 +112,12 @@ ax3.YScale = "log";                                 % static boxes are ~100x sma
 ylim(ax3, [5e-4 1]); %[output:87500ec0]
 ax3.YTick = [1e-3 1e-2 1e-1 1]; %[output:87500ec0]
 ax3.YTickLabel = ["0.001" "0.01" "0.1" "1"];        % plain numbers instead of 10^{-3} %[output:87500ec0]
-ax3.FontSize = 15; ax3.YGrid = "on"; ax3.XGrid = "off"; ax3.YMinorGrid = "off"; %[output:87500ec0]
+ax3.FontSize = 24; ax3.YGrid = "on"; ax3.XGrid = "off"; ax3.YMinorGrid = "off"; %[output:87500ec0]
 ax3.GridAlpha = 0.3; ax3.Box = "off"; xtickangle(ax3, 30);                                % angled labels fit at any zoom or window width %[output:87500ec0]
-title(ax3, "Std of total acceleration (x-axis) per window", FontSize=20) %[output:87500ec0]
-xlabel(ax3, "Activity", FontSize=17); ylabel(ax3, "Standard deviation (g, log scale)", FontSize=17) %[output:87500ec0]
+title(ax3, "Std of total acceleration (x-axis) per window", FontSize=30) %[output:87500ec0]
+xlabel(ax3, "Activity", FontSize=24); ylabel(ax3, "Standard deviation (g, log scale)", FontSize=24) %[output:87500ec0]
 drawnow
-exportgraphics(tl3, fullfile(resDir, "fig3_std_total_acc_x.png"), Resolution=300); %[output:87500ec0]
+exportgraphics(tl3, fullfile(resDir, "fig3_std_total_acc_x.png"), Resolution=600); %[output:87500ec0]
 G3 = groupsummary(T0train, "Activity", ["median" "max"], "std_total_acc_x");
 disp(G3) %[output:05d2887c]
 %[text] **Figure 3.** Distribution of the per-window standard deviation of total acceleration along x, one box per training activity, on a logarithmic vertical axis so that the small static boxes are visible. It measures the amount of motion in each window.
@@ -122,13 +129,17 @@ grav = Xtr(:,:,1:3) - Xtr(:,:,4:6);                 % N x 128 x 3
 TG = array2table(squeeze(mean(grav, 2)), VariableNames=["gx" "gy" "gz"]);
 TG.Activity = YTrain;
 G4 = groupsummary(TG, "Activity", "mean", ["gx" "gy" "gz"]);
-f4 = figure; ax4 = axes(f4); %[output:5b94aadc]
+f4 = figure(Position=[100 100 2500 1600]); ax4 = axes(f4); %[output:5b94aadc]
 bar(ax4, G4.Activity, [G4.mean_gx G4.mean_gy G4.mean_gz]); %[output:5b94aadc]
 legend(ax4, ["x" "y" "z"], Location="best") %[output:5b94aadc]
 title(ax4, "Mean gravity component per axis and activity") %[output:5b94aadc]
 xlabel(ax4, "Activity"); ylabel(ax4, "Mean gravity (g)"); grid(ax4, "on") %[output:5b94aadc]
 drawnow
-exportgraphics(ax4, fullfile(resDir, "fig4_gravity_direction.png"), Resolution=300); %[output:5b94aadc]
+ax4.FontSize = 22;
+title(ax4, "Mean gravity component per axis and activity", FontSize=30)
+xlabel(ax4, "Activity", FontSize=24); ylabel(ax4, "Mean gravity (g)", FontSize=24)
+lgd = legend(ax4); lgd.FontSize = 20;
+exportgraphics(ax4, fullfile(resDir, "fig4_gravity_direction.png"), Resolution=600); %[output:5b94aadc]
 disp(G4) %[output:47e3fcd8]
 %[text] **Figure 4.** Mean gravity component along each axis for each training activity. All upright activities keep gravity mostly on x, while laying moves it to y and z; sitting and standing differ only slightly in y and z.
 
@@ -161,7 +172,7 @@ end
 %[appendix]{"version":"1.0"}
 %---
 %[metadata:view]
-%   data: {"layout":"onright"}
+%   data: {"layout":"inline","rightPanelPercent":35}
 %---
 %[output:90e5103d]
 %   data: {"dataType":"text","outputData":{"text":"Training windows: 5990 (subjects: [1 3 6 7 8 11 14 16 17 21 22 25 26 27 28 29 30])\n","truncated":false}}

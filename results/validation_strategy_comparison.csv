@@ -1,4 +1,0 @@
-Model,AppCrossValidationAccuracy,ValidationSubjectAccuracy,TestAccuracy
-H0: simple statistics,96.6110183639399,87.151248164464,80.4886325076349
-H1: engineered features,97.1,94.273127753304,93.4170342721412
-H2: LSTM,NaN,96.6226138032305,89.8540889039701

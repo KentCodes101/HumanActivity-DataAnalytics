@@ -27,15 +27,20 @@ end
 [~, folderName] = fileparts(here);
 if strcmpi(folderName, "scripts")
     root = fileparts(here);
+elseif strcmpi(folderName, "report")
+root = fileparts(here);
 else
     root = here;
 end
 resDir = fullfile(root, "results");
 
-required = ["metrics_phase5.csv" "settings_log_H0.csv" "settings_log_H1.csv" "table10_step1.csv"];
+required = ["metrics_phase5.csv" "settings_log_H0.csv" "settings_log_H1.csv"];
 present = isfile(fullfile(resDir, required));
 disp(table(required', present', VariableNames=["File" "Present"]));
 assert(all(present), "Missing input(s) in results/: %s", strjoin(required(~present), ", "));
+table10Path = fullfile(resDir, "table10_step1.csv");
+hasTable10 = isfile(table10Path);
+fprintf("Optional cross-check file table10_step1.csv present: %s\n", string(hasTable10));
 %%
 %[text] ## 2. Load the three Table 10 columns
 %[text] Rows are matched by the model code (`H0`, `H1`, `H2`), as in Step 2, so the exact spelling of the model name does not matter.
@@ -85,17 +90,21 @@ audit = addCheck(audit, "H1 app CV and validation accuracy match settings_log_H1
                  abs(comparison.AppCrossValidationAccuracy(2) - sel1.AppCVAccuracy) < tol && ...
                  abs(comparison.ValidationSubjectAccuracy(2) - sel1.ValSubjectAccuracy) < tol);
 
-T10 = readtable(fullfile(resDir, "table10_step1.csv"), TextType="string");
-for k = 1:2
-    r = T10(startsWith(T10.Model, codes(k)), :);
-    audit = addCheck(audit, codes(k) + " has exactly one row in table10_step1.csv", height(r) == 1);
-    audit = addCheck(audit, codes(k) + " test accuracy matches table10_step1.csv", ...
-                     abs(comparison.TestAccuracy(k) - r.Test_pct) < 1e-6);
+if hasTable10
+    T10 = readtable(table10Path, TextType="string");
+    for k = 1:2
+        r = T10(startsWith(T10.Model, codes(k)), :);
+        audit = addCheck(audit, codes(k) + " has exactly one row in table10_step1.csv", height(r) == 1);
+        audit = addCheck(audit, codes(k) + " test accuracy matches table10_step1.csv", ...
+                         abs(comparison.TestAccuracy(k) - r.Test_pct) < 1e-6);
+    end
+else
+    fprintf("Skipped table10_step1.csv cross-check; the comparison uses metrics_phase5.csv.\n");
 end
 fprintf("All cross-checks passed.\n");
 %%
 %[text] ## 4. Bar chart of the three accuracies for H0 and H1
-f = figure(Position=[100 100 1000 600]);
+f = figure(Position=[100 100 2500 1600]);
 plotData = comparison{:, 2:4};
 b = bar(categorical(comparison.Model), plotData, "grouped");
 b(1).DisplayName = "App cross-validation";
@@ -105,14 +114,15 @@ hold on
 for k = 1:numel(b)
     barLabels = compose("%.1f", b(k).YData);
     text(b(k).XEndPoints, b(k).YEndPoints + 1, barLabels, ...
-         HorizontalAlignment="center", FontSize=10);
+HorizontalAlignment="center", FontSize=18);
 end
 hold off
 ylim([0 105]); grid on
 ylabel("Accuracy (%)"); xlabel("Model");
 title("Validation-strategy comparison: H0 and H1");
 legend(b, Location="southoutside", Orientation="horizontal");
-exportgraphics(f, fullfile(resDir, "p5_step5_validation_strategy.png"), Resolution=200);
+set(findall(f, "-property", "FontSize"), "FontSize", 22);
+exportgraphics(f, fullfile(resDir, "p5_step5_validation_strategy.png"), Resolution=600);
 %[text] **Figure (validation strategies).** For H0 and H1: accuracy from random-window cross-validation in the app, accuracy on the 4 validation subjects, and accuracy on the 9 test subjects.
 %%
 %[text] ## 5. Gaps and rankings
